@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PARALYZED Community</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: black;
+  color: white;
+  overflow-x: hidden;
+}
+
+/* BACKGROUND PARTICLE */
+canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+}
+
+/* INPUT */
+input {
+  padding: 10px;
+  margin: 5px;
+  border-radius: 6px;
+  border: none;
+}
+
+/* BUTTON */
+button {
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  background: #38bdf8;
+  cursor: pointer;
+}
+
+/* GLOW */
+.glow {
+  text-shadow: 0 0 10px #38bdf8, 0 0 20px #38bdf8;
+}
+
+/* BOX */
+.card {
+  background: rgba(30,41,59,0.8);
+  margin: 10px;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+/* CHAT */
+#chatBox {
+  height: 200px;
+  overflow-y: auto;
+  background: #020617;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+/* MEMBER */
+.member {
+  padding: 5px;
+  background: #1e293b;
+  margin: 3px;
+  border-radius: 6px;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<div id="auth">
+  <h1 class="glow">PARALYZED 🔥</h1>
+  <input id="email" placeholder="Email"><br>
+  <input id="password" type="password" placeholder="Password"><br>
+  <button onclick="register()">Register</button>
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="main" style="display:none">
+
+<h2 id="user"></h2>
+
+<div class="card">
+  <h3>Profile</h3>
+  <input id="nickname" placeholder="Nickname">
+  <input id="photo" placeholder="Link foto">
+  <button onclick="saveProfile()">Save</button>
+</div>
+
+<div class="card">
+  <h3>Guild Chat 💬</h3>
+  <div id="chatBox"></div>
+  <input id="chatInput" placeholder="Ketik pesan...">
+  <button onclick="sendChat()">Kirim</button>
+</div>
+
+<div class="card">
+  <h3>Member List 🧑</h3>
+  <div id="members"></div>
+</div>
+
+<div class="card">
+  <button onclick="logout()">Logout</button>
+</div>
+
+</div>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+
+<script>
+// 🔴 CONFIG KAMU
+const firebaseConfig = {
+  apiKey: "ISI",
+  authDomain: "ISI",
+  projectId: "ISI"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let currentUser;
+
+// AUTH
+function register() {
+  auth.createUserWithEmailAndPassword(email.value, password.value);
+}
+
+function login() {
+  auth.signInWithEmailAndPassword(email.value, password.value);
+}
+
+function logout() {
+  auth.signOut();
+}
+
+// STATE
+auth.onAuthStateChanged(user => {
+  if(user) {
+    currentUser = user;
+    authDiv(false);
+    document.getElementById("user").innerText = user.email;
+    loadMembers();
+    loadChat();
+  }
+});
+
+// PROFILE
+function saveProfile() {
+  db.collection("users").doc(currentUser.uid).set({
+    nickname: nickname.value,
+    photo: photo.value,
+    rank: "Member"
+  });
+}
+
+// MEMBERS
+function loadMembers() {
+  db.collection("users").onSnapshot(snap => {
+    members.innerHTML = "";
+    snap.forEach(doc => {
+      let m = doc.data();
+      let div = document.createElement("div");
+      div.className = "member";
+      div.innerText = m.nickname + " (" + m.rank + ")";
+      members.appendChild(div);
+    });
+  });
+}
+
+// CHAT
+function sendChat() {
+  db.collection("chat").add({
+    text: chatInput.value,
+    user: currentUser.email,
+    time: Date.now()
+  });
+  chatInput.value = "";
+}
+
+function loadChat() {
+  db.collection("chat").orderBy("time")
+  .onSnapshot(snap => {
+    chatBox.innerHTML = "";
+    snap.forEach(doc => {
+      let c = doc.data();
+      let div = document.createElement("div");
+      div.innerText = c.user + ": " + c.text;
+      chatBox.appendChild(div);
+    });
+  });
+}
+
+// UI
+function authDiv(show) {
+  document.getElementById("auth").style.display = show ? "block":"none";
+  document.getElementById("main").style.display = show ? "none":"block";
+}
+
+// PARTICLE EFFECT
+let canvas = document.getElementById("bg");
+let ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+
+for(let i=0;i<50;i++){
+  particles.push({
+    x: Math.random()*canvas.width,
+    y: Math.random()*canvas.height,
+    r: Math.random()*2
+  });
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#38bdf8";
+
+  particles.forEach(p=>{
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fill();
+
+    p.y += 0.5;
+    if(p.y>canvas.height) p.y=0;
+  });
+
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+
+</body>
+</html>
